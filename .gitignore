@@ -1,0 +1,17 @@
+# Binary
+bin/
+/discord-hook
+
+# Data
+data/
+
+# Config with secrets
+config.yaml
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
