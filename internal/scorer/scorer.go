@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/phucth/discord-hook/internal/model"
@@ -49,7 +50,13 @@ type batchOutput struct {
 }
 
 // ScoreBatch scores articles in batches and returns scored articles.
+// If no API key is set, uses keyword-only mode (score=8, category inferred).
 func (s *Scorer) ScoreBatch(ctx context.Context, articles []model.Article) ([]model.ScoredArticle, error) {
+	if s.apiKey == "" {
+		slog.Info("no API key, using keyword-only mode", "articles", len(articles))
+		return s.keywordOnlyScore(articles), nil
+	}
+
 	var all []model.ScoredArticle
 
 	for i := 0; i < len(articles); i += s.batchSize {
@@ -76,6 +83,20 @@ func (s *Scorer) ScoreBatch(ctx context.Context, articles []model.Article) ([]mo
 		all = append(all, scored...)
 	}
 	return all, nil
+}
+
+func (s *Scorer) keywordOnlyScore(articles []model.Article) []model.ScoredArticle {
+	result := make([]model.ScoredArticle, len(articles))
+	for i, a := range articles {
+		result[i] = model.ScoredArticle{
+			Article:  a,
+			LLMScore: 8,
+			Category: inferCategory(a),
+			Reason:   "keyword match",
+			ScoredAt: time.Now(),
+		}
+	}
+	return result
 }
 
 func (s *Scorer) scoreSingle(ctx context.Context, articles []model.Article) ([]model.ScoredArticle, error) {
@@ -197,12 +218,33 @@ func (s *Scorer) callAPI(ctx context.Context, userPrompt string) (string, error)
 }
 
 func inferCategory(a model.Article) model.Category {
-	switch a.Source {
-	case model.SourceGitHubTrending:
+	if a.Source == model.SourceGitHubTrending {
 		return model.CategoryGitHubTrending
+	}
+
+	text := strings.ToLower(a.Title + " " + a.Description + " " + strings.Join(a.Tags, " "))
+
+	switch {
+	case containsAny(text, "llm", "gpt", "claude", "copilot", "cursor", "ai ", "machine learning", "transformer", "openai", "anthropic", "gemini"):
+		return model.CategoryAITools
+	case containsAny(text, "arxiv", "paper", "research", "algorithm", "theorem"):
+		return model.CategoryResearch
+	case containsAny(text, "system design", "architecture", "scalability", "distributed", "raft", "consensus", "microservice"):
+		return model.CategorySystemDesign
+	case containsAny(text, "iphone", "android", "samsung", "smartphone", "pixel", "galaxy", "apple watch"):
+		return model.CategoryGadgets
 	default:
 		return model.CategoryCoreTech
 	}
+}
+
+func containsAny(text string, keywords ...string) bool {
+	for _, kw := range keywords {
+		if strings.Contains(text, kw) {
+			return true
+		}
+	}
+	return false
 }
 
 func validCategory(c model.Category) bool {

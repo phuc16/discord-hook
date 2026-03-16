@@ -3,6 +3,7 @@ package pipeline
 import (
 	"context"
 	"log/slog"
+	"sort"
 	"sync"
 	"time"
 
@@ -16,12 +17,13 @@ import (
 )
 
 type Pipeline struct {
-	sources  []source.Source
-	store    *store.Store
-	filter   *filter.KeywordFilter
-	scorer   *scorer.Scorer
-	discord  *discord.Client
-	webhooks map[string]string // category -> webhook URL
+	sources     []source.Source
+	store       *store.Store
+	filter      *filter.KeywordFilter
+	scorer      *scorer.Scorer
+	discord     *discord.Client
+	webhooks    map[string]string // category -> webhook URL
+	maxArticles int
 }
 
 func New(
@@ -31,13 +33,15 @@ func New(
 	sc *scorer.Scorer,
 	dc *discord.Client,
 	webhooks map[string]string,
+	maxArticles int,
 ) *Pipeline {
 	return &Pipeline{
-		sources:  sources,
-		store:    st,
-		filter:   f,
-		scorer:   sc,
-		discord:  dc,
+		sources:     sources,
+		store:       st,
+		filter:      f,
+		scorer:      sc,
+		discord:     dc,
+		maxArticles: maxArticles,
 		webhooks: webhooks,
 	}
 }
@@ -122,6 +126,31 @@ func (p *Pipeline) Digest(ctx context.Context, dt model.DigestType) error {
 	if err != nil {
 		return err
 	}
+
+	// Sort by LLM score desc, then source score desc
+	sort.Slice(articles, func(i, j int) bool {
+		if articles[i].LLMScore != articles[j].LLMScore {
+			return articles[i].LLMScore > articles[j].LLMScore
+		}
+		return articles[i].Score > articles[j].Score
+	})
+
+	// Limit per category (max 2 per category) to ensure diversity
+	maxPerCategory := 2
+	catCount := make(map[model.Category]int)
+	var diverse []model.ScoredArticle
+	for _, a := range articles {
+		if catCount[a.Category] < maxPerCategory {
+			diverse = append(diverse, a)
+			catCount[a.Category]++
+		}
+	}
+	articles = diverse
+
+	if p.maxArticles > 0 && len(articles) > p.maxArticles {
+		articles = articles[:p.maxArticles]
+	}
+
 	if len(articles) == 0 {
 		slog.Info("no articles for digest", "type", dt)
 		return nil

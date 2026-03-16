@@ -56,7 +56,7 @@ func main() {
 	kf := filter.NewKeywordFilter(cfg.Filter.IncludeKeywords, cfg.Filter.ExcludeKeywords, cfg.Filter.MinSourceScore)
 	sc := scorer.New(cfg.Anthropic.APIKey, cfg.Anthropic.Model, cfg.Anthropic.BatchSize)
 	dc := discord.NewClient(cfg.Discord.Username, cfg.Discord.AvatarURL)
-	p := pipeline.New(sources, st, kf, sc, dc, cfg.Discord.Webhooks)
+	p := pipeline.New(sources, st, kf, sc, dc, cfg.Discord.Webhooks, cfg.Digest.MaxArticles)
 
 	ctx := context.Background()
 

@@ -1,13 +1,6 @@
 discord:
   webhooks:
-    # Map category -> webhook URL. Use "default" as fallback.
-    default:      "https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN"
-    # core-tech:    "https://discord.com/api/webhooks/..."
-    # ai-tools:     "https://discord.com/api/webhooks/..."
-    # research:     "https://discord.com/api/webhooks/..."
-    # system-design: "https://discord.com/api/webhooks/..."
-    # github-trending: "https://discord.com/api/webhooks/..."
-    # gadgets:      "https://discord.com/api/webhooks/..."
+    default: "https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN"
   username: "TechDigest"
   avatar_url: ""
 
@@ -17,23 +10,23 @@ anthropic:
   max_tokens_per_day: 10000
   batch_size: 10
 
+digest:
+  max_articles: 15          # max articles per digest
+
 sources:
   hackernews:
     enabled: true
     top_n: 30
     endpoints:
       - "https://hacker-news.firebaseio.com/v0/topstories.json"
-      - "https://hacker-news.firebaseio.com/v0/beststories.json"
 
   github_trending:
     enabled: true
-    languages: ["", "go", "python", "rust", "typescript"]
+    languages: ["", "go"]
     since: "daily"
 
   reddit:
     enabled: true
-    # Create a Reddit app at https://www.reddit.com/prefs/apps
-    # Choose "script" type. These are optional — falls back to public API.
     client_id: "${REDDIT_CLIENT_ID}"
     client_secret: "${REDDIT_CLIENT_SECRET}"
     subreddits:
@@ -41,58 +34,27 @@ sources:
       - "programming"
       - "devops"
       - "kubernetes"
-      - "LocalLLaMA"
-      - "MachineLearning"
     sort: "hot"
-    limit: 25
+    limit: 15
 
   rss:
     enabled: true
     feeds:
-      # Tech blogs
       - name: "Go Blog"
         url: "https://go.dev/blog/feed.atom"
       - name: "Cloudflare"
         url: "https://blog.cloudflare.com/rss/"
-      # Uncomment when accessible from your network:
-      # - name: "Netflix Tech"
-      #   url: "https://netflixtechblog.com/feed"
-      # - name: "Uber Eng"
-      #   url: "https://www.uber.com/blog/engineering/rss/"
-      # - name: "Anthropic"
-      #   url: "https://www.anthropic.com/blog/rss.xml"
       - name: "InfoQ"
         url: "https://feed.infoq.com/"
       - name: "High Scalability"
         url: "http://feeds.feedburner.com/HighScalability"
-      # Medium publications (may need VPN/proxy from some regions)
-      # - name: "Medium Golang"
-      #   url: "https://medium.com/feed/tag/golang"
-      # - name: "Medium Kubernetes"
-      #   url: "https://medium.com/feed/tag/kubernetes"
-      # - name: "Medium System Design"
-      #   url: "https://medium.com/feed/tag/system-design"
-      # - name: "Medium DevOps"
-      #   url: "https://medium.com/feed/tag/devops"
-      # - name: "Better Programming"
-      #   url: "https://medium.com/feed/better-programming"
-      # - name: "Towards AI"
-      #   url: "https://medium.com/feed/towards-artificial-intelligence"
-      # Gadgets
-      - name: "The Verge"
-        url: "https://www.theverge.com/rss/index.xml"
-      - name: "9to5Mac"
-        url: "https://9to5mac.com/feed/"
-      # Research
       - name: "arXiv CS.DC"
         url: "https://rss.arxiv.org/rss/cs.DC"
-      - name: "arXiv CS.AI"
-        url: "https://rss.arxiv.org/rss/cs.AI"
 
   lobsters:
     enabled: true
     url: "https://lobste.rs/newest.json"
-    limit: 30
+    limit: 15
 
 filter:
   include_keywords:
@@ -111,32 +73,20 @@ filter:
     - "opentelemetry"
     - "ebpf"
     - "wasm"
-    - "rust"
-    - "zig"
     - "llm"
-    - "gpt"
     - "claude"
     - "copilot"
     - "cursor"
-    - "transformer"
-    - "ai "
-    - "machine learning"
     - "system design"
     - "architecture"
     - "scalability"
-    - "raft"
     - "consensus"
-    - "smartphone"
-    - "iphone"
-    - "android"
-    - "samsung"
-    - "apple"
   exclude_keywords:
     - "hiring"
     - "job posting"
     - "salary"
     - "interview prep"
-  min_source_score: 5
+  min_source_score: 20       # chỉ lấy bài có upvote cao
 
 schedule:
   morning: "0 7 * * *"

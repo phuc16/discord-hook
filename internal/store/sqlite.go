@@ -122,7 +122,7 @@ func (s *Store) SaveScored(ctx context.Context, articles []model.ScoredArticle) 
 		_, err := stmt.ExecContext(ctx,
 			a.ID, string(a.Source), a.Title, a.URL, a.Description,
 			a.Score, a.LLMScore, string(a.Category), a.Reason,
-			a.PublishedAt, a.ScoredAt,
+			formatTime(a.PublishedAt), formatTime(a.ScoredAt),
 		)
 		if err != nil {
 			return err
@@ -148,7 +148,7 @@ func (s *Store) UnsentByDigestType(ctx context.Context, dt model.DigestType) ([]
 	var articles []model.ScoredArticle
 	for rows.Next() {
 		var a model.ScoredArticle
-		var pubAt, scoredAt sql.NullTime
+		var pubAt, scoredAt sql.NullString
 		err := rows.Scan(
 			&a.ID, &a.Source, &a.Title, &a.URL, &a.Description,
 			&a.Score, &a.LLMScore, &a.Category, &a.Reason,
@@ -158,10 +158,10 @@ func (s *Store) UnsentByDigestType(ctx context.Context, dt model.DigestType) ([]
 			return nil, err
 		}
 		if pubAt.Valid {
-			a.PublishedAt = pubAt.Time
+			a.PublishedAt = parseTime(pubAt.String)
 		}
 		if scoredAt.Valid {
-			a.ScoredAt = scoredAt.Time
+			a.ScoredAt = parseTime(scoredAt.String)
 		}
 		articles = append(articles, a)
 	}
@@ -193,4 +193,25 @@ func (s *Store) Cleanup(ctx context.Context, olderThan time.Duration) error {
 	}
 	_, err = s.db.ExecContext(ctx, "DELETE FROM scored_articles WHERE scored_at < ?", cutoff)
 	return err
+}
+
+func formatTime(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format(time.RFC3339)
+}
+
+func parseTime(s string) time.Time {
+	for _, layout := range []string{
+		time.RFC3339,
+		"2006-01-02T15:04:05Z",
+		"2006-01-02 15:04:05",
+		"2006-01-02 15:04:05-07:00",
+	} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
 }

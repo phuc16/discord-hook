@@ -11,11 +11,16 @@ import (
 type Config struct {
 	Discord   DiscordConfig   `yaml:"discord"`
 	Anthropic AnthropicConfig `yaml:"anthropic"`
+	Digest    DigestConfig    `yaml:"digest"`
 	Sources   SourcesConfig   `yaml:"sources"`
 	Filter    FilterConfig    `yaml:"filter"`
 	Schedule  ScheduleConfig  `yaml:"schedule"`
 	Storage   StorageConfig   `yaml:"storage"`
 	Log       LogConfig       `yaml:"log"`
+}
+
+type DigestConfig struct {
+	MaxArticles int `yaml:"max_articles"`
 }
 
 type DiscordConfig struct {
@@ -146,6 +151,9 @@ func (c *Config) setDefaults() {
 	}
 	if c.Log.Format == "" {
 		c.Log.Format = "json"
+	}
+	if c.Digest.MaxArticles == 0 {
+		c.Digest.MaxArticles = 15
 	}
 	if c.Discord.Username == "" {
 		c.Discord.Username = "TechDigest"
